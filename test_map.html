@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>美国交通流量热力图</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #1a1a2e;
+            color: #f5f5f5;
+        }
+        .container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(90deg, #162447, #1a1a2e);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #4cc9f0, #4361ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .description {
+            font-size: 1rem;
+            opacity: 0.8;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .main-content {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+        }
+        .map-container {
+            flex: 7;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+        .control-panel {
+            flex: 3;
+            background: linear-gradient(135deg, #162447, #1f4068);
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+        .control-section {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #4cc9f0;
+        }
+        .slider-container {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 5px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4361ee;
+            cursor: pointer;
+        }
+        .value-display {
+            font-size: 0.9rem;
+            text-align: right;
+            opacity: 0.7;
+        }
+        .time-filter {
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            padding: 10px 15px;
+            background: linear-gradient(90deg, #4361ee, #4cc9f0);
+            border: none;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(67, 97, 238, 0.4);
+        }
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background-color: rgba(26, 26, 46, 0.8);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+        .data-info {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+        }
+        @media (max-width: 900px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .map-container, .control-panel {
+                flex: none;
+            }
+            .map-container {
+                height: 60vh;
+            }
+            .control-panel {
+                height: 40vh;
+                overflow-y: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <header>
+                <h1>美国交通流量热力图可视化</h1>
+                <p class="description">基于地理坐标和交通流量数据的热力图展示，可调整热力图参数和时间筛选</p>
+            </header>
+            
+            <div class="main-content">
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+                
+                <div class="control-panel">
+                    <div class="control-section">
+                        <h2>热力图参数控制</h2>
+                        <div class="slider-container">
+                            <label for="radius">热力点半径</label>
+                            <input type="range" id="radius" min="5" max="50" v-model="radius">
+                            <div class="value-display">{{ radius }}px</div>
+                        </div>
+                        
+                        <div class="slider-container">
+                            <label for="blur">模糊程度</label>
+                            <input type="range" id="blur" min="5" max="40" v-model="blur">
+                            <div class="value-display">{{ blur }}px</div>
+                        </div>
+                        
+                        <div class="slider-container">
+                            <label for="maxZoom">最大缩放级别</label>
+                            <input type="range" id="maxZoom" min="10" max="18" v-model="maxZoom">
+                            <div class="value-display">{{ maxZoom }}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="control-section">
+                        <h2>时间筛选</h2>
+                        <div class="time-filter">
+                            <button @click="setTimeFilter('all')">全部时间</button>
+                            <button @click="setTimeFilter('morning')">早高峰 (6-9点)</button>
+                            <button @click="setTimeFilter('evening')">晚高峰 (16-19点)</button>
+                        </div>
+                    </div>
+                    
+                    <div class="control-section">
+                        <h2>数据信息</h2>
+                        <p>数据点数量: {{ trafficData.length.toLocaleString() }}</p>
+                        <p>时间范围: {{ timeRange }}</p>
+                        <p class="data-info">数据包含经纬度、采集时间和交通流量信息</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                map: null,
+                heatLayer: null,
+                radius: 20,
+                blur: 15,
+                maxZoom: 17,
+                trafficData: [],
+                timeRange: '2023年1月-2023年12月'
+            },
+            watch: {
+                radius() {
+                    this.updateHeatmap();
+                },
+                blur() {
+                    this.updateHeatmap();
+                },
+                maxZoom() {
+                    this.updateHeatmap();
+                }
+            },
+            mounted() {
+                this.initMap();
+                this.generateSampleData();
+                this.initHeatmap();
+            },
+            methods: {
+                initMap() {
+                    // 初始化地图，设置视图为美国中心
+                    this.map = L.map('map').setView([39.8283, -98.5795], 4);
+                    
+                    // 添加OpenStreetMap图层
+                    // L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    //     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    // }).addTo(this.map);
+
+                    // L.tileLayer(
+                    // 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=en&size=1&scale=1&style=7&x={x}&y={y}&z={z}',
+                    // { subdomains: '1234', maxZoom: 18 }
+                    // ).addTo(this.map)
+
+                    L.tileLayer(
+                    'https://rt{s}.map.gtimg.com/realtimerender?z={z}&x={x}&y={y}&type=vector&style=0',
+                    { subdomains: '0123', maxZoom: 18 }
+                    ).addTo(this.map)
+                    
+                    // 添加道路细节图层（使用OpenStreetMap标准图层已包含道路）
+                },
+                
+                generateSampleData() {
+                    // 生成模拟数据 - 实际应用中应该从API获取
+                    const data = [];
+                    const cities = [
+                        {name: "New York", lat: 40.7128, lng: -74.0060},
+                        {name: "Los Angeles", lat: 34.0522, lng: -118.2437},
+                        {name: "Chicago", lat: 41.8781, lng: -87.6298},
+                        {name: "Houston", lat: 29.7604, lng: -95.3698},
+                        {name: "Phoenix", lat: 33.4484, lng: -112.0740},
+                        {name: "Philadelphia", lat: 39.9526, lng: -75.1652},
+                        {name: "San Antonio", lat: 29.4241, lng: -98.4936},
+                        {name: "San Diego", lat: 32.7157, lng: -117.1611},
+                        {name: "Dallas", lat: 32.7767, lng: -96.7970},
+                        {name: "San Jose", lat: 37.3382, lng: -121.8863}
+                    ];
+                    
+                    // 为每个城市生成多个数据点
+                    cities.forEach(city => {
+                        for (let i = 0; i < 500; i++) {
+                            // 在城市周围随机分布点
+                            const lat = city.lat + (Math.random() - 0.5) * 2;
+                            const lng = city.lng + (Math.random() - 0.5) * 2;
+                            // 随机生成流量强度 (0.1 - 1.0)
+                            const intensity = Math.random() * 0.9 + 0.1;
+                            data.push([lat, lng, intensity]);
+                        }
+                    });
+                    
+                    this.trafficData = data;
+                },
+                
+                initHeatmap() {
+                    this.updateHeatmap();
+                    
+                    // 添加图例
+                    this.addLegend();
+                },
+                
+                updateHeatmap() {
+                    // 移除现有的热力图层
+                    if (this.heatLayer) {
+                        this.map.removeLayer(this.heatLayer);
+                    }
+                    
+                    // 创建新的热力图层
+                    this.heatLayer = L.heatLayer(this.trafficData, {
+                        radius: this.radius,
+                        blur: this.blur,
+                        maxZoom: this.maxZoom,
+                        gradient: {
+                            0.2: 'blue',
+                            0.4: 'cyan',
+                            0.6: 'lime',
+                            0.8: 'yellow',
+                            1.0: 'red'
+                        }
+                    }).addTo(this.map);
+                },
+                
+                setTimeFilter(period) {
+                    // 在实际应用中，这里应该根据时间筛选数据
+                    // 这里仅做演示，使用相同的随机数据
+                    alert(`已选择${period === 'all' ? '全部时间' : period === 'morning' ? '早高峰' : '晚高峰'}数据`);
+                    
+                    // 重新生成一些随机数据以模拟筛选效果
+                    this.generateSampleData();
+                    this.updateHeatmap();
+                },
+                
+                addLegend() {
+                    // 创建图例
+                    const legend = L.control({position: 'bottomright'});
+                    
+                    legend.onAdd = () => {
+                        const div = L.DomUtil.create('div', 'legend');
+                        div.innerHTML = `
+                            <h4>交通流量强度</h4>
+                            <div class="legend-item"><div class="legend-color" style="background:blue"></div>低</div>
+                            <div class="legend-item"><div class="legend-color" style="background:cyan"></div>中低</div>
+                            <div class="legend-item"><div class="legend-color" style="background:lime"></div>中等</div>
+                            <div class="legend-item"><div class="legend-color" style="background:yellow"></div>中高</div>
+                            <div class="legend-item"><div class="legend-color" style="background:red"></div>高</div>
+                        `;
+                        return div;
+                    };
+                    
+                    legend.addTo(this.map);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

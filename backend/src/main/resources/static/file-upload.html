@@ -1,0 +1,15 @@
+<input type="file" id="files" multiple accept=".csv,.json">
+<button onclick="upload()">上传</button>
+
+<script>
+    async function upload() {
+        const form = new FormData();
+        for (const f of document.getElementById('files').files) {
+            form.append('files', f);   // 同名即可 Spring 会自动变成数组
+        }
+        await fetch('http://localhost:8080/api/traffic-counts/upload-batch', {
+            method: 'POST',
+            body: form
+        });
+    }
+</script>

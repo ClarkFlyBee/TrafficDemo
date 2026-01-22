@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wcw.demo.mapper.TrafficCountsMapper">
+    <select id="findByOptions">
+        SELECT traffic_counts.id,
+               traffic_counts.camera_id as cameraId,
+               camera.name AS cameraName,
+               camera.latitude AS latitude,
+               camera.longitude AS longitude,
+               ts,
+               traffic_counts.side,
+               vehicle_cnt as vehicleCnt
+        FROM traffic_counts
+            JOIN camera ON traffic_counts.camera_id = camera.id
+        <where>
+            <if test="start != null and end != null">
+                <![CDATA[
+                    traffic_counts.ts >= #{start} AND traffic_counts.ts <= #{end}
+                ]]>
+            </if>
+            <if test="loc != null">
+                <![CDATA[
+                    AND camera.name = #{loc}
+                ]]>
+            </if>
+        </where>
+        ORDER BY ts DESC
+    </select>
+</mapper>

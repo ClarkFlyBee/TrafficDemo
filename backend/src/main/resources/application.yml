@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: demo
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/demo
+  datasource:
+    url: jdbc:mysql://localhost:3306/traffic?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: wcw246801357
+  mybatis:
+    configuration:
+      map-underscore-to-camel-case: true
+    mapper-locations: classpath:mapper/*.xml
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+zhipu:
+  api-key: "18bc7ebf1ce34c659b5c2290f09dd6b6.UDA5qT2pBkE48EQ6"
+
+minio:
+  endpoint: http://localhost:9000
+  accessKey: minioadmin
+  secretKey: minioadmin
+  bucket: demo-bucket
